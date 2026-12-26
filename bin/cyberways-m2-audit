@@ -1,0 +1,115 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    fwrite(STDERR, "This tool must be run from the command line (PHP CLI).\n");
+    exit(1);
+}
+
+// Support both Composer autoload and standalone clone execution.
+$autoloadPaths = [
+    __DIR__ . '/../vendor/autoload.php',
+    __DIR__ . '/../../../autoload.php',
+];
+
+$loaded = false;
+foreach ($autoloadPaths as $ap) {
+    if (is_file($ap)) {
+        require_once $ap;
+        $loaded = true;
+        break;
+    }
+}
+
+if (!$loaded) {
+    require_once __DIR__ . '/../src/AuditRunner.php';
+    require_once __DIR__ . '/../src/ReportFormatter.php';
+}
+
+use Cyberways\MagentoEosAudit\AuditRunner;
+use Cyberways\MagentoEosAudit\ReportFormatter;
+
+$args       = array_slice($argv, 1);
+$path       = getcwd() ?: '.';
+$withDb     = false;
+$demoMode   = false;
+$format     = 'terminal';
+$outputFile = null;
+$noColor    = false;
+
+foreach ($args as $arg) {
+    if ($arg === '-h' || $arg === '--help') {
+        echo "Cyberways Magento 2 EOS & Migration Readiness Audit (v" . AuditRunner::VERSION . ")\n\n";
+        echo "Usage:\n";
+        echo "  cyberways-m2-audit [options] [magento_root_path]\n\n";
+        echo "Options:\n";
+        echo "  --with-db           Run strictly read-only SELECT COUNT(*) queries using app/etc/env.php\n";
+        echo "  --format=FORMAT     Output format: terminal (default), markdown, json\n";
+        echo "  --output=FILE       Write formatted report to a local file instead of stdout\n";
+        echo "  --demo              Run against a built-in mid-market Magento 2.4.7 sample fixture\n";
+        echo "  --no-color          Disable ANSI terminal colors\n";
+        echo "  -v, --version       Print tool version\n";
+        echo "  -h, --help          Show this help screen\n\n";
+        echo "Examples:\n";
+        echo "  cyberways-m2-audit /var/www/html\n";
+        echo "  cyberways-m2-audit --with-db --format=markdown --output=m2-audit.md /var/www/html\n";
+        echo "  cyberways-m2-audit --demo\n";
+        exit(0);
+    } elseif ($arg === '-v' || $arg === '--version') {
+        echo "cyberways-m2-audit v" . AuditRunner::VERSION . "\n";
+        exit(0);
+    } elseif ($arg === '--with-db') {
+        $withDb = true;
+    } elseif ($arg === '--demo') {
+        $demoMode = true;
+    } elseif ($arg === '--no-color') {
+        $noColor = true;
+    } elseif (strpos($arg, '--format=') === 0) {
+        $format = strtolower(substr($arg, 9));
+    } elseif (strpos($arg, '--output=') === 0) {
+        $outputFile = substr($arg, 9);
+    } elseif (strpos($arg, '-') !== 0) {
+        $path = $arg;
+    }
+}
+
+if (!in_array($format, ['terminal', 'markdown', 'json'], true)) {
+    fwrite(STDERR, "Invalid --format value. Allowed: terminal, markdown, json.\n");
+    exit(2);
+}
+
+$runner = new AuditRunner();
+
+if ($demoMode) {
+    $report = $runner->runDemo();
+} else {
+    if (!is_dir($path)) {
+        fwrite(STDERR, "Error: Directory not found: {$path}\nRun with --demo to preview output or pass your Magento 2 root path.\n");
+        exit(2);
+    }
+    $report = $runner->run($path, $withDb);
+}
+
+if ($format === 'json') {
+    $rendered = ReportFormatter::toJson($report);
+} elseif ($format === 'markdown') {
+    $rendered = ReportFormatter::toMarkdown($report);
+} else {
+    $useColor = !$noColor && (DIRECTORY_SEPARATOR === '/' || getenv('ANSICON') !== false || getenv('WT_SESSION') !== false);
+    $rendered = ReportFormatter::toTerminal($report, $useColor);
+}
+
+if ($outputFile !== null && $outputFile !== '') {
+    $bytes = @file_put_contents($outputFile, $rendered);
+    if ($bytes === false) {
+        fwrite(STDERR, "Error: Could not write report to {$outputFile}\n");
+        exit(1);
+    }
+    echo "Report saved cleanly to {$outputFile} ({$bytes} bytes).\n";
+    exit(0);
+}
+
+echo $rendered;
+exit(0);

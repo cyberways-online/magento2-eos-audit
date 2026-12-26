@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint-and-smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php-version: [ '7.4', '8.1', '8.2', '8.3', '8.4' ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP ${{ matrix.php-version }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+
+      - name: Lint PHP files
+        run: |
+          php -l bin/cyberways-m2-audit
+          php -l src/AuditRunner.php
+          php -l src/ReportFormatter.php
+
+      - name: Smoke test CLI (--demo terminal, markdown, json)
+        run: |
+          php bin/cyberways-m2-audit --demo --no-color
+          php bin/cyberways-m2-audit --demo --format=markdown > /tmp/audit.md
+          php bin/cyberways-m2-audit --demo --format=json | php -r '
+            $data = json_decode(stream_get_contents(STDIN), true);
+            if (!is_array($data) || empty($data["tco_url"]) || $data["magento"]["version"] !== "2.4.7-p3") {
+                fwrite(STDERR, "JSON smoke test failed
+");
+                exit(1);
+            }
+            echo "JSON smoke test passed cleanly.
+";
+          '

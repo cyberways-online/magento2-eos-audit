@@ -1,0 +1,6 @@
+/vendor/
+composer.lock
+*.md.bak
+.DS_Store
+.idea/
+.vscode/

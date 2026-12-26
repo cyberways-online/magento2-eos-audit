@@ -1,0 +1,43 @@
+{
+    "name": "cyberways/magento2-eos-audit",
+    "description": "Zero-dependency, read-only CLI diagnostic for Magento 2 / Adobe Commerce End of Support (2.4.7 May 31, 2027), PHP/MySQL EOL exposure, third-party module complexity, url_rewrite 301 footprint, and Shopify TCO scoping.",
+    "type": "library",
+    "keywords": [
+        "magento2",
+        "adobe-commerce",
+        "magento-eos",
+        "shopify-migration",
+        "301-redirects",
+        "pci-dss",
+        "audit",
+        "cli"
+    ],
+    "homepage": "https://cyberways.online/magento-2-4-7-end-of-support-upgrade-vs-shopify/",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Cyberways",
+            "email": "dev@cyberways.online",
+            "homepage": "https://cyberways.online"
+        }
+    ],
+    "support": {
+        "email": "support@cyberways.online",
+        "source": "https://github.com/cyberways-online/magento2-eos-audit",
+        "issues": "https://github.com/cyberways-online/magento2-eos-audit/issues"
+    },
+    "require": {
+        "php": ">=7.4"
+    },
+    "suggest": {
+        "ext-pdo_mysql": "Optional: enables --with-db read-only SKU, order, customer, and url_rewrite row counts."
+    },
+    "autoload": {
+        "psr-4": {
+            "Cyberways\\MagentoEosAudit\\": "src/"
+        }
+    },
+    "bin": [
+        "bin/cyberways-m2-audit"
+    ]
+}
