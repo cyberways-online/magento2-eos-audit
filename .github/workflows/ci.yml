@@ -30,15 +30,7 @@ jobs:
 
       - name: Smoke test CLI (--demo terminal, markdown, json)
         run: |
+          ./bin/cyberways-m2-audit --version
           php bin/cyberways-m2-audit --demo --no-color
           php bin/cyberways-m2-audit --demo --format=markdown > /tmp/audit.md
-          php bin/cyberways-m2-audit --demo --format=json | php -r '
-            $data = json_decode(stream_get_contents(STDIN), true);
-            if (!is_array($data) || empty($data["tco_url"]) || $data["magento"]["version"] !== "2.4.7-p3") {
-                fwrite(STDERR, "JSON smoke test failed
-");
-                exit(1);
-            }
-            echo "JSON smoke test passed cleanly.
-";
-          '
+          php bin/cyberways-m2-audit --demo --format=json | php -r '$d = json_decode(stream_get_contents(STDIN), true); if (!is_array($d) || empty($d["tco_url"]) || $d["magento"]["version"] !== "2.4.7-p3") { fwrite(STDERR, "JSON smoke test failed" . PHP_EOL); exit(1); } echo "JSON smoke test passed cleanly." . PHP_EOL;'
